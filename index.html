@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Tandas</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1f2937">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Tandas">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f7; margin: 0; padding: 20px; color: #333; }
+        h1 { text-align: center; color: #1f2937; margin-bottom: 25px; font-size: 1.8rem; text-transform: uppercase; }
+        .table-container { overflow-x: auto; background: #fff; padding: 10px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+        #tanda-table { width: 100%; border-collapse: collapse; min-width: 900px; }
+        th, td { border: 1px solid #d1d5db; padding: 12px 8px; text-align: center; font-size: 0.85rem; white-space: nowrap; }
+        th:first-child, td:first-child { text-align: left; font-weight: bold; background-color: #f9fafb; position: sticky; left: 0; z-index: 2; }
+        thead th { background-color: #eff6ff; font-weight: bold; position: sticky; top: 0; z-index: 1; }
+        .pago-cell { background-color: #fff; cursor: pointer; transition: background-color 0.2s ease, transform 0.1s ease; }
+        .pago-cell:hover { background-color: #f3f4f6; transform: scale(1.05); }
+        .pagado { background-color: #10b981; color: white; font-weight: bold; }
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            h1 { font-size: 1.5rem; }
+            th, td { font-size: 0.75rem; padding: 10px 6px; }
+            #tanda-table { min-width: 100%; }
+            .table-container { padding: 5px; border-radius: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Registro de Pagos de Tandas Semanal</h1>
+    <div class="table-container">
+        <table id="tanda-table">
+            <thead></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <script>
+        const participantes = [
+            { nombre: "Angie Maldonado", pagos: new Array(41).fill(false) },
+            { nombre: "Ingrid Rodriguez", pagos: new Array(41).fill(false) }
+        ];
+        const fechasSemanales = ["15 DE AGOSTO", "22 DE AGOSTO", "29 DE AGOSTO"];
+        const tabla = document.getElementById('tanda-table');
+        const thead = tabla.querySelector('thead');
+        const tbody = tabla.querySelector('tbody');
+
+        function cargarEstadoPagos() {
+            const estado = localStorage.getItem('tandas_estado');
+            return estado ? JSON.parse(estado) : participantes;
+        }
+
+        function guardarEstadoPagos(estado) {
+            localStorage.setItem('tandas_estado', JSON.stringify(estado));
+        }
+
+        function renderizarTabla() {
+            const estado = cargarEstadoPagos();
+            thead.innerHTML = '<tr><th>Nombre</th>' + fechasSemanales.map(f => '<th>' + f + '</th>').join('') + '</tr>';
+            tbody.innerHTML = '';
+            estado.forEach((p, i) => {
+                const fila = document.createElement('tr');
+                fila.innerHTML = '<td>' + p.nombre + '</td>' + fechasSemanales.map((_, j) => {
+                    const pagado = p.pagos[j];
+                    return '<td class="' + (pagado ? 'pagado' : 'pago-cell') + '" onclick="marcar(' + i + ',' + j + ')">' + (pagado ? 'Pagado' : '') + '</td>';
+                }).join('');
+                tbody.appendChild(fila);
+            });
+        }
+
+        function marcar(i, j) {
+            const estado = cargarEstadoPagos();
+            estado[i].pagos[j] = !estado[i].pagos[j];
+            guardarEstadoPagos(estado);
+            renderizarTabla();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderizarTabla();
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('service-worker.js').then(() => console.log('SW registrado'));
+            }
+        });
+    </script>
+</body>
+</html>
